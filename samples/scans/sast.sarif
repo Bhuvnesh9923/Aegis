@@ -1,0 +1,43 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "synthetic-sast",
+          "rules": [
+            {
+              "id": "py.sql-injection",
+              "properties": {
+                "tags": [
+                  "CWE-89"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "py.sql-injection",
+          "level": "error",
+          "message": {
+            "text": "User input concatenated into SQL query"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app.py"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

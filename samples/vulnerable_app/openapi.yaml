@@ -1,0 +1,11 @@
+openapi: 3.0.0
+info:
+  title: Toy shop
+  version: '1.0'
+paths:
+  /api/orders/{order_id}:
+    get:
+      summary: Read an order
+  /api/users/search:
+    get:
+      summary: Search users

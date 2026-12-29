@@ -1,0 +1,20 @@
+{
+  "findings": [
+    {
+      "tool": "synthetic-scanner",
+      "title": "Cross-site scripting in greeting page",
+      "cwe": "CWE-79",
+      "file": "app.py",
+      "line": 37,
+      "severity": "high"
+    },
+    {
+      "tool": "synthetic-scanner",
+      "title": "Weak random number generator may be in use",
+      "cwe": "",
+      "file": "auth.py",
+      "line": 1,
+      "severity": "low"
+    }
+  ]
+}
