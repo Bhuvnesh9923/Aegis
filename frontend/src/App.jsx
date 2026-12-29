@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import { APP_NAME, TAGLINE } from './brand.js'
 import Chat from './Chat.jsx'
+import Dashboard from './Dashboard.jsx'
 import { FindingDetail, FindingList } from './Findings.jsx'
-import { Badge, Bars, Empty, label, SEVERITIES } from './ui.jsx'
+import { Empty, label } from './ui.jsx'
 import WebScan from './WebScan.jsx'
 
-const OWASP = {
-  'A01:2021': 'A01 Access control', 'A02:2021': 'A02 Cryptography', 'A03:2021': 'A03 Injection',
-  'A04:2021': 'A04 Insecure design', 'A05:2021': 'A05 Misconfiguration', 'A06:2021': 'A06 Vulnerable components',
-  'A07:2021': 'A07 Authentication', 'A08:2021': 'A08 Integrity', 'A09:2021': 'A09 Logging', 'A10:2021': 'A10 SSRF',
-}
 const TABS = ['Projects', 'Dashboard', 'Findings', 'Chat', 'Agent trace', 'Website review']
 
 function Projects({ projects, current, onChoose, onCreated, onError }) {
@@ -42,58 +39,14 @@ function Projects({ projects, current, onChoose, onCreated, onError }) {
           <button className="btn" disabled={!!busy} onClick={() => create('/api/projects/sample')}>Load sample project</button>
           <input type="file" multiple disabled={!!busy} onChange={upload} className="btn-light" />
         </div>
-        {busy && <p role="status" className="text-sm font-medium text-indigo-700">{busy}</p>}
+        {busy && <p role="status" className="text-sm font-medium text-blue-700">{busy}</p>}
       </div>
       {projects.map((p) => (
-        <button key={p.id} onClick={() => onChoose(p.id)} className={`card flex w-full cursor-pointer justify-between text-left ${p.id === current ? 'border-indigo-600' : ''}`}>
+        <button key={p.id} onClick={() => onChoose(p.id)} className={`card flex w-full cursor-pointer justify-between text-left ${p.id === current ? 'border-blue-600' : ''}`}>
           <span className="font-medium">{p.name}</span>
           <span className="text-xs text-slate-500">{p.created_at} · {p.analyzed ? 'analyzed' : 'not analyzed'}</span>
         </button>
       ))}
-    </div>
-  )
-}
-
-function Dashboard({ project, onOpen, onError }) {
-  const [stats, setStats] = useState(null)
-  const [inventory, setInventory] = useState(null)
-  useEffect(() => {
-    api(`/api/projects/${project}/stats`).then(setStats).catch(onError)
-    api(`/api/projects/${project}/inventory`).then(setInventory).catch(onError)
-  }, [project])
-  if (!stats || !inventory) return <Empty>Loading…</Empty>
-
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['Total findings', stats.total], ['Open', stats.open], ['Resolved', stats.resolved], ['Need human review', stats.needs_review]].map(([name, value]) => (
-          <div key={name} className="card"><p className="text-sm text-slate-500">{name}</p><p className="text-3xl font-bold">{value}</p></div>
-        ))}
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Bars title="Severity" data={SEVERITIES.map((s) => [s, stats.severity[s] ?? 0])} />
-        <Bars title="OWASP Top 10:2021" data={Object.entries(stats.owasp).sort().map(([k, v]) => [OWASP[k] ?? k, v])} />
-      </div>
-      <div className="card">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="font-semibold">Remediation priority</h3>
-          <a className="btn-light" href={`/api/projects/${project}/report.md`}>Export report (Markdown)</a>
-        </div>
-        {stats.queue.map((f, i) => (
-          <button key={f.id} onClick={() => onOpen(f.id)} className="flex w-full cursor-pointer items-center gap-2 border-t border-slate-100 py-2 text-left text-sm hover:bg-slate-50">
-            <span className="w-6 text-slate-500">{i + 1}</span><Badge severity={f.severity} />
-            <span className="flex-1">{f.title}</span><span className="text-xs text-slate-500">{f.owner} · {f.target_timeframe}</span>
-          </button>
-        ))}
-      </div>
-      <div className="card text-sm">
-        <h3 className="mb-2 text-base font-semibold">Project inventory</h3>
-        <p><b>Languages:</b> {inventory.languages.join(', ') || 'none'} · <b>Frameworks:</b> {inventory.frameworks.join(', ') || 'none'}</p>
-        <p><b>Routes:</b> {inventory.routes.map((r) => `${r.method} ${r.path} (${r.auth})`).join('; ') || 'none'}</p>
-        <p><b>Dependencies:</b> {inventory.dependencies.map((d) => `${d.name} ${d.version}`).join(', ') || 'none'}</p>
-        <p><b>Configuration files:</b> {inventory.config_files.join(', ') || 'none'}</p>
-        <p><b>Authentication points:</b> {inventory.auth_points.join(', ') || 'none'}</p>
-      </div>
     </div>
   )
 }
@@ -131,15 +84,26 @@ export default function App() {
   const choose = (id) => { setProject(id); go('Dashboard') }
   const needsProject = !project && !['Projects', 'Website review'].includes(tab)
 
+  const current = projects.find((p) => p.id === project)
   return (
-    <div className="mx-auto max-w-5xl p-4">
-      <header className="mb-4">
-        <h1 className="text-2xl font-bold text-indigo-900">CyberShield Copilot</h1>
-        <p className="text-sm text-slate-600">Defensive review assistant. Findings are suggestions that a person must verify.</p>
-        <nav className="mt-3 flex flex-wrap gap-2">
-          {TABS.map((t) => <button key={t} onClick={() => go(t)} className={tab === t ? 'btn' : 'btn-light'}>{t}</button>)}
+    <div className="min-h-screen md:flex">
+      <aside className="shrink-0 bg-slate-900 p-4 text-slate-300 md:sticky md:top-0 md:h-screen md:w-60">
+        <div className="mb-6 flex items-center gap-3">
+          <svg viewBox="0 0 24 24" className="h-9 w-9 fill-blue-500" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.400 9.400 8 11 4.600-1.600 8-6 8-11V5z" /><path d="m8 12 3 3 5-6" fill="none" stroke="white" strokeWidth="2" /></svg>
+          <span className="text-lg font-bold text-white">{APP_NAME}</span>
+        </div>
+        <nav className="flex flex-wrap gap-1 md:flex-col">
+          {TABS.map((name) => <button key={name} onClick={() => go(name)}
+            className={`cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium ${tab === name ? 'bg-blue-600 text-white' : 'hover:bg-slate-800 hover:text-white'}`}>{name}</button>)}
         </nav>
-      </header>
+        <p className="mt-6 hidden text-xs text-slate-500 md:block">Runs locally. A person must verify every finding.</p>
+      </aside>
+      <main className="min-w-0 flex-1">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-6 py-4">
+          <div><h1 className="text-xl font-bold">{tab}</h1><p className="text-sm text-slate-500">{TAGLINE}</p></div>
+          {current && <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-800">{current.name}</span>}
+        </header>
+        <div className="mx-auto max-w-6xl p-4 md:p-6">
       {error && <div role="alert" className="mb-3 rounded-md bg-red-100 p-3 text-sm text-red-900">{error}</div>}
       {needsProject && <Empty>Choose or load a project on the Projects tab first.</Empty>}
       {tab === 'Projects' && <Projects projects={projects} current={project} onChoose={choose} onError={onError}
@@ -151,6 +115,8 @@ export default function App() {
         : <FindingList project={project} onOpen={setFinding} onError={onError} />)}
       {project && <div hidden={tab !== 'Chat'}><Chat key={project} project={project} onOpen={open} onError={onError} /></div>}
       {project && tab === 'Agent trace' && <Trace project={project} onError={onError} />}
+        </div>
+      </main>
     </div>
   )
 }

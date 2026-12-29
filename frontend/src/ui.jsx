@@ -17,8 +17,8 @@ export function Bars({ title, data }) {
       <h3 className="mb-3 font-semibold">{title}</h3>
       {data.map(([name, count]) => (
         <div key={name} className="mb-2 flex items-center gap-2 text-sm">
-          <span className="w-44 shrink-0 truncate" title={name}>{name}</span>
-          <div className="h-3 flex-1 rounded bg-slate-100"><div className="h-3 rounded bg-indigo-600" style={{ width: `${(count / max) * 100}%` }} /></div>
+          <span className="w-52 shrink-0 truncate" title={name}>{name}</span>
+          <div className="h-3 flex-1 rounded bg-slate-100"><div className="h-3 rounded bg-blue-600" style={{ width: `${(count / max) * 100}%` }} /></div>
           <span className="w-6 text-right tabular-nums">{count}</span>
         </div>
       ))}

@@ -15,7 +15,7 @@ from .agents.intake import MAX_TOTAL_BYTES, IntakeError
 from .config import ROOT
 from .schemas import Status, new_id, now
 
-app = FastAPI(title="CyberShield Copilot")
+app = FastAPI(title="Aegis")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
 
 

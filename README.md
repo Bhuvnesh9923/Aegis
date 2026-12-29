@@ -1,4 +1,6 @@
-# CyberShield Copilot
+# Aegis
+Built for the *CyberShield Copilot* internship assignment.
+
 A local, defensive assistant that reviews a supplied project and scanner output, maps risks to OWASP Top 10:2021 and CWE,
 prioritizes them and explains how to fix and verify them.
 

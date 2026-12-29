@@ -37,7 +37,7 @@ export function FindingList({ project, onOpen, onError }) {
       </div>
       {rows?.length === 0 && <Empty>No findings match. Clear the filters, or run the analysis first.</Empty>}
       {rows?.map((f) => (
-        <button key={f.id} onClick={() => onOpen(f.id)} className="card flex w-full cursor-pointer flex-wrap items-center gap-3 text-left hover:border-indigo-500">
+        <button key={f.id} onClick={() => onOpen(f.id)} className="card flex w-full cursor-pointer flex-wrap items-center gap-3 text-left hover:border-blue-500">
           <Badge severity={f.severity} />
           <span className="min-w-0 flex-1">
             <span className="block font-medium">{f.title}</span>
@@ -102,7 +102,7 @@ export function FindingDetail({ id, onBack, onError }) {
         <p><b>Root cause:</b> {f.root_cause}</p>
         <p><b>Fix:</b> {f.remediation}</p>
         {f.patch_example && <pre className="code">{f.patch_example}</pre>}
-        {f.ai_note && <p className="rounded-md bg-indigo-50 p-3"><b>AI commentary (inference, not evidence):</b> {f.ai_note}</p>}
+        {f.ai_note && <p className="rounded-md bg-blue-50 p-3"><b>AI commentary (inference, not evidence):</b> {f.ai_note}</p>}
         <h3 className="pt-2 text-base font-semibold">Verification checklist</h3>
         {f.verification_checklist.map((c) => <label key={c} className="flex gap-2"><input type="checkbox" />{c}</label>)}
         <p className="text-xs text-slate-500">Checklist ticks are a scratchpad and are not saved.</p>

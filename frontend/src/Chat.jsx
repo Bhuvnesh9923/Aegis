@@ -31,7 +31,7 @@ export default function Chat({ project, onOpen, onError }) {
           {m.citations.length > 0 && (
             <div className="flex flex-wrap gap-1 border-t border-slate-100 pt-2 text-xs">
               <span className="text-slate-500">Sources ({m.mode}):</span>
-              {m.citations.map((c) => <button key={c.finding_id} className="cursor-pointer text-indigo-700 underline" onClick={() => onOpen(c.finding_id)}>{c.file}:{c.line}</button>)}
+              {m.citations.map((c) => <button key={c.finding_id} className="cursor-pointer text-blue-700 underline" onClick={() => onOpen(c.finding_id)}>{c.file}:{c.line}</button>)}
             </div>
           )}
         </div>
