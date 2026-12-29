@@ -23,7 +23,7 @@ class ScanRefused(ValueError):
 
 def check_allowed(url: str) -> None:
     parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or parts.hostname not in ALLOWED_HOSTS or parts.username:
+    if parts.scheme not in ("http", "https") or parts.hostname not in ALLOWED_HOSTS or parts.username or parts.query:
         raise ScanRefused("Only http/https URLs on localhost or 127.0.0.1 may be reviewed")
 
 

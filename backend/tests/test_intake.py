@@ -33,3 +33,16 @@ def test_inventory_and_scan_parsing():
 
 def test_broken_scan_file_gives_a_visible_warning():
     assert intake.parse_scan("bad.sarif", "{not json")[1]
+
+
+def test_env_and_openapi_are_read():
+    files, _ = intake.read_uploads([(".env", b"API_TOKEN=abcd1234efgh"), ("openapi.yaml", b"paths:\n  /y:\n    post: {}\n")])
+    assert "abcd1234efgh" not in files[".env"]
+    assert intake.build_inventory(files, []).routes[0].path == "/y"
+
+
+def test_setting_names_are_not_confirmed_secrets():
+    from app.agents.analysis import analyze
+    files, _ = intake.read_uploads([("c.py", b'TOKEN_URL = "/auth/token"\n')])
+    found = analyze("p", files, intake.build_inventory(files, [])).findings
+    assert [f.classification for f in found] == ["needs_manual_verification"]

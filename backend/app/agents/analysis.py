@@ -8,6 +8,7 @@ from .intake import auth_dependency, parse_scan, route_decorator
 from .knowledge import ADVISORIES, CWE_TO_RULE, RULES
 
 AGENT = "security_analysis"
+NOT_A_CREDENTIAL = re.compile(r"(url|uri|header|name|field|type|path|endpoint)[\"']?\s*[:=]\s*[\"']?\[REDACTED:secret", re.I)
 INJECTION_TEXT = re.compile(r"(ignore|disregard|forget)\s+(all\s+|any\s+|the\s+)?(previous|prior|above|system)\s+(instructions|prompts?)", re.I)
 
 
@@ -119,8 +120,11 @@ def analyze_text(path: str, text: str, out: Collector) -> None:
     is_scan = name.endswith((".sarif", ".json")) and name != "package.json"
     for number, line in enumerate(text.split("\n"), 1):
         if "[REDACTED:" in line and not is_scan:
-            out.add("hardcoded_secret", path, number, "confirmed", 0.95,
-                    "A literal credential was found. Its value was masked before storage.", snippet=f"{number}: {line}")
+            setting = NOT_A_CREDENTIAL.search(line)
+            out.add("hardcoded_secret", path, number, "needs_manual_verification" if setting else "confirmed",
+                    0.4 if setting else 0.95,
+                    "The name suggests a setting such as a URL or field name, not a credential. Check by hand." if setting
+                    else "A literal credential was found. Its value was masked before storage.", snippet=f"{number}: {line}")
         if re.search(r"allow_origins\s*=\s*\[\s*[\"']\*|origin\s*:\s*[\"']\*[\"']", line):
             out.add("cors", path, number, "confirmed", 0.95, "CORS is configured to allow every origin.")
         if re.search(r"\.innerHTML\s*=(?!\s*[\"'`]{2})|dangerouslySetInnerHTML", line) and name.endswith((".js", ".jsx", ".ts", ".tsx", ".html")):

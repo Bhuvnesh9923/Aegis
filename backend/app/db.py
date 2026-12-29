@@ -4,6 +4,7 @@ import sqlite3
 from contextlib import closing
 
 from .config import db_path
+from .redaction import redact
 from .schemas import new_id, now
 
 TABLES = ("projects", "files", "evidence", "findings", "runs", "audit", "web_scans")
@@ -49,4 +50,4 @@ def clear(table: str, project_id: str) -> None:
 def audit(action: str, target: str, detail: str = "") -> None:
     record_id = new_id("log")
     save("audit", record_id, {"id": record_id, "action": action, "target": target,
-                              "detail": detail, "created_at": now()})
+                              "detail": redact(detail), "created_at": now()})

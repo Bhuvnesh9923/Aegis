@@ -4,7 +4,10 @@ import io
 import json
 import re
 import zipfile
+import zlib
 from pathlib import PurePosixPath
+
+import yaml
 
 from ..redaction import redact
 from ..schemas import Dependency, Inventory, Route
@@ -30,7 +33,7 @@ def _safe_name(name: str) -> str | None:
         raise IntakeError(f"Unsafe path in upload: {name}")
     if SKIP_DIRS.intersection(path.parts):
         return None
-    if path.suffix.lower() not in TEXT_SUFFIXES and path.name != "Dockerfile":
+    if path.suffix.lower() not in TEXT_SUFFIXES and path.name != "Dockerfile" and not path.name.startswith(".env"):
         return None
     return str(path)
 
@@ -66,7 +69,7 @@ def read_uploads(uploads: list[tuple[str, bytes]]) -> tuple[dict[str, str], list
                     for info in archive.infolist():
                         if not info.is_dir():
                             add(info.filename, info.file_size, lambda: archive.read(info))
-            except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
+            except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError) as error:
                 raise IntakeError(f"Could not read ZIP file: {error}") from error
         else:
             add(filename, len(content), lambda: content)
@@ -133,6 +136,21 @@ def parse_dependencies(path: str, text: str, inventory: Inventory) -> None:
             inventory.frameworks.append(FRAMEWORKS[dep.lower()])
 
 
+def parse_openapi(path: str, text: str, inventory: Inventory) -> None:
+    """Add routes that the API specification declares but the code parser did not find."""
+    try:
+        spec = yaml.safe_load(text)
+        known = {(r.method, r.path) for r in inventory.routes}
+        for route_path, operations in spec.get("paths", {}).items():
+            for method, operation in operations.items():
+                if method in HTTP_METHODS and (method.upper(), route_path) not in known:
+                    declared = (operation or {}).get("security", spec.get("security"))
+                    inventory.routes.append(Route(method=method.upper(), path=str(route_path), file=path, line=1,
+                                                  auth="declared in spec" if declared else "none declared"))
+    except (yaml.YAMLError, AttributeError, TypeError, ValueError, RecursionError):
+        inventory.warnings.append(f"Could not parse API specification: {path}")
+
+
 def build_inventory(files: dict[str, str], warnings: list[str]) -> Inventory:
     inventory = Inventory(warnings=list(warnings))
     for path, text in files.items():
@@ -144,6 +162,9 @@ def build_inventory(files: dict[str, str], warnings: list[str]) -> Inventory:
         parse_dependencies(path, text, inventory)
         if p.name == "Dockerfile" or ".env" in p.name or "openapi" in p.name.lower() or p.name in {"package.json", "requirements.txt"}:
             inventory.config_files.append(path)
+    for path, text in files.items():  # after code, so code routes take priority
+        if re.search(r"(openapi|swagger)[^/]*\.(ya?ml|json)$", path, re.I):
+            parse_openapi(path, text, inventory)
     inventory.languages = sorted(set(inventory.languages))
     inventory.frameworks = sorted(set(inventory.frameworks))
     return inventory

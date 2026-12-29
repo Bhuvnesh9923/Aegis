@@ -2,7 +2,7 @@
 import hashlib
 import re
 
-PLACEHOLDER_VALUES = re.compile(r"^(change[-_]?me|your[-_].*|<.*>|x{3,}|\*+|example.*|dummy|none|null|)$", re.I)
+PLACEHOLDER_VALUES = re.compile(r"^(change[-_]?me|your[-_].*|<.*>|x{3,}|\*+|example.*|dummy|none|null|\$\{\w+\}|)$", re.I)
 
 # Whole match is the secret
 TOKEN_PATTERNS = [
