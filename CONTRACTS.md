@@ -50,3 +50,9 @@ score = round(base * 20 * (0.5 + 0.5*confidence))
     GET   /api/projects/{id}/report.md
     POST  /api/web-scans                 body: {url, authorized: true}
     GET   /api/web-scans/{id}
+
+## Added during build
+    POST  /api/projects/sample                               load the bundled sample
+    PATCH /api/web-scans/{id}/items/{item}/status
+    GET   /api/web-scans/{id}/report.md
+Findings also take min_confidence and include_duplicates. Finding has `rule` and `ai_note`.

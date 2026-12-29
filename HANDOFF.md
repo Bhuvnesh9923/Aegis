@@ -2,7 +2,9 @@
 Add an entry after every part or work session.
 
 ## Current state
-Nothing built yet. Start with TODO task 1.1.
+29 Dec: all four parts built. Tests pass and the browser flow was run on Linux with Python 3.13 in mock mode.
+Not yet verified: Windows run, real Gemini call, Docker build.
+Next: run on Windows, try Gemini, read the code, record the video, submit.
 
 ## Entry template
 Date / part:
