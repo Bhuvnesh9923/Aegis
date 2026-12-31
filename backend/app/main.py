@@ -1,5 +1,6 @@
 """HTTP API. Binds to localhost; also serves the built web interface."""
 import io
+import os
 import zipfile
 from collections import Counter
 
@@ -10,13 +11,19 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import chat, db, llm, webscan
-from .agents import coordinator, report
+from .agents import coordinator, report, web
 from .agents.intake import MAX_TOTAL_BYTES, IntakeError
-from .config import ROOT
+from .config import ROOT, demo_mode
 from .schemas import Status, new_id, now
 
-app = FastAPI(title="Aegis")
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+app = FastAPI(title="Aegis", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if demo_mode() else {}))
+EXTRA_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", *EXTRA_HOSTS])
+
+
+def _local_only() -> None:
+    if demo_mode():
+        raise HTTPException(403, "Disabled in the public demo. Run the project locally to use this feature.")
 
 
 @app.middleware("http")
@@ -70,11 +77,12 @@ def _create(name: str, uploads: list[tuple[str, bytes]]) -> dict:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "llm_mode": llm.mode()}
+    return {"ok": True, "llm_mode": llm.mode(), "demo": demo_mode()}
 
 
 @app.post("/api/projects")
 def create_project(files: list[UploadFile]):
+    _local_only()
     uploads, total = [], 0
     for item in files:
         content = item.file.read(MAX_TOTAL_BYTES + 1)
@@ -87,6 +95,10 @@ def create_project(files: list[UploadFile]):
 
 @app.post("/api/projects/sample")
 def create_sample_project():
+    if demo_mode():  # all visitors share one sample, so the database cannot be filled up
+        existing = db.find("projects")
+        if existing:
+            return {"id": existing[0]["id"], "inventory": existing[0]["inventory"]}
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for folder in ("vulnerable_app", "scans"):
@@ -109,7 +121,8 @@ def inventory(project_id: str):
 
 @app.post("/api/projects/{project_id}/analyze")
 def analyze(project_id: str):
-    _require("projects", project_id)
+    if _require("projects", project_id)["analyzed"] and demo_mode():
+        return {"findings": len(findings(project_id))}
     return coordinator.analyze(project_id)
 
 
@@ -146,11 +159,15 @@ def stats(project_id: str):
 def finding_detail(finding_id: str):
     finding = _require("findings", finding_id)
     evidence = _evidence(finding["project_id"])
-    return {**finding, "evidence": [evidence[i] for i in finding["evidence_ids"]]}
+    related = [{k: f[k] for k in ("id", "title", "file", "line", "severity")}
+               for f in db.find("findings", finding["project_id"])
+               if f["group_id"] == finding["group_id"] and f["id"] != finding_id and not f["duplicate_of"]]
+    return {**finding, "evidence": [evidence[i] for i in finding["evidence_ids"]], "related": related}
 
 
 @app.patch("/api/findings/{finding_id}/status")
 def change_status(finding_id: str, change: StatusChange):
+    _local_only()
     finding = _require("findings", finding_id)
     if not change.confirmed_by_user:
         raise HTTPException(400, "A person must confirm status changes")
@@ -158,6 +175,7 @@ def change_status(finding_id: str, change: StatusChange):
     finding["status"], finding["updated_at"] = change.status, now()
     db.save("findings", finding_id, finding, finding["project_id"])
     db.audit("status_change", finding_id, f"{old} -> {change.status}")
+    coordinator.update_approval(finding["project_id"])
     return finding
 
 
@@ -180,17 +198,19 @@ def export_report(project_id: str):
 
 @app.post("/api/web-scans")
 def web_scan(body: ScanRequest):
+    _local_only()
     if not body.authorized:
         raise HTTPException(400, "Confirm that you own this site or have written authorization to test it")
+    scan_id = new_id("scan")
     try:
-        items = webscan.run_scan(body.url)
+        items, errors = web.review(scan_id, body.url)
     except webscan.ScanRefused as exc:
         db.audit("scan_refused", "web", "target outside the allowlist")
         raise HTTPException(400, str(exc)) from exc
     except Exception as exc:
         raise HTTPException(502, f"Could not reach the target: {type(exc).__name__}") from exc
-    scan_id = new_id("scan")
-    scan = {"id": scan_id, "url": body.url, "created_at": now(), "items": items,
+    scan = {"id": scan_id, "url": body.url, "created_at": now(), "items": items, "errors": errors,
+            "agents": db.find("runs", scan_id),
             "authorization": {"confirmed": True, "acknowledged_at": now()}}
     db.save("web_scans", scan_id, scan)
     db.audit("web_scan", scan_id, body.url)
@@ -204,6 +224,7 @@ def get_scan(scan_id: str):
 
 @app.patch("/api/web-scans/{scan_id}/items/{item_id}/status")
 def change_scan_item(scan_id: str, item_id: str, change: StatusChange):
+    _local_only()
     scan = _require("web_scans", scan_id)
     item = next((i for i in scan["items"] if i["id"] == item_id), None)
     if not item:

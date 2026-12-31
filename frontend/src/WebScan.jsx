@@ -30,13 +30,17 @@ export default function WebScan({ onError }) {
         <button className="btn" disabled={busy || !authorized}>{busy ? 'Running passive checks…' : 'Run review'}</button>
       </form>
       {scan && <a className="btn-light inline-block" href={`/api/web-scans/${scan.id}/report.md`}>Download report</a>}
+      {scan && <p className="text-sm text-slate-600">Agents: {scan.agents.map((a) => `${label(a.agent)} (${a.status}: ${a.output_summary || a.error})`).join(' → ')}</p>}
+      {scan?.errors.map((e) => <p key={e} className="rounded-md bg-red-100 p-3 text-sm text-red-900">{e}</p>)}
       {scan?.items.map((i) => (
         <div key={i.id} className="card space-y-2 text-sm">
           <div className="flex flex-wrap items-center gap-2"><Badge severity={i.severity} /><b>{i.title}</b>
             <span className="text-xs text-slate-500">{i.owasp} · confidence {Math.round(i.confidence * 100)}% · {i.timestamp}</span></div>
           <p className="text-xs break-all">{i.url}</p>
           <p className="font-medium">Observed</p><pre className="code">{i.observed}</pre>
-          <p><b>Inference:</b> {i.ai_inference}</p><p><b>Verify:</b> {i.manual_verification}</p>
+          <p><b>Inference:</b> {i.ai_inference}</p>
+          {i.ai_note && <p className="rounded-md bg-blue-50 p-3"><b>AI commentary (inference, not evidence):</b> {i.ai_note}</p>}
+         <p><b>Verify:</b> {i.manual_verification}</p>
           <select className="input" aria-label="Status" value={i.status} onChange={(e) => mark(i, e.target.value)}>
             {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>

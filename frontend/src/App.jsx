@@ -9,7 +9,7 @@ import WebScan from './WebScan.jsx'
 
 const TABS = ['Projects', 'Dashboard', 'Findings', 'Chat', 'Agent trace', 'Website review']
 
-function Projects({ projects, current, onChoose, onCreated, onError }) {
+function Projects({ projects, current, demo, onChoose, onCreated, onError }) {
   const [busy, setBusy] = useState('')
 
   async function create(path, body) {
@@ -37,7 +37,7 @@ function Projects({ projects, current, onChoose, onCreated, onError }) {
         <p className="text-sm text-slate-600">Upload a ZIP, source files, manifests, Dockerfile, OpenAPI spec or SARIF/JSON scan results (5 MB limit). Use synthetic data only.</p>
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn" disabled={!!busy} onClick={() => create('/api/projects/sample')}>Load sample project</button>
-          <input type="file" multiple disabled={!!busy} onChange={upload} className="btn-light" />
+          {!demo && <input type="file" multiple disabled={!!busy} onChange={upload} className="btn-light" />}
         </div>
         {busy && <p role="status" className="text-sm font-medium text-blue-700">{busy}</p>}
       </div>
@@ -74,10 +74,11 @@ export default function App() {
   const [project, setProject] = useState(null)
   const [finding, setFinding] = useState(null)
   const [error, setError] = useState('')
+  const [demo, setDemo] = useState(false)
 
   const onError = (e) => setError(e ? e.message : '')
   const refresh = () => api('/api/projects').then((list) => setProjects(list.reverse())).catch(onError)
-  useEffect(() => { refresh() }, [])
+  useEffect(() => { refresh(); api('/health').then((h) => setDemo(h.demo)).catch(onError) }, [])
 
   const go = (name) => { setTab(name); setFinding(null); setError('') }
   const open = (id) => { setFinding(id); setTab('Findings') }
@@ -93,7 +94,7 @@ export default function App() {
           <span className="text-lg font-bold text-white">{APP_NAME}</span>
         </div>
         <nav className="flex flex-wrap gap-1 md:flex-col">
-          {TABS.map((name) => <button key={name} onClick={() => go(name)}
+          {TABS.filter((name) => !demo || name !== 'Website review').map((name) => <button key={name} onClick={() => go(name)}
             className={`cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium ${tab === name ? 'bg-blue-600 text-white' : 'hover:bg-slate-800 hover:text-white'}`}>{name}</button>)}
         </nav>
         <p className="mt-6 hidden text-xs text-slate-500 md:block">Runs locally. A person must verify every finding.</p>
@@ -104,14 +105,15 @@ export default function App() {
           {current && <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-medium text-blue-800">{current.name}</span>}
         </header>
         <div className="mx-auto max-w-6xl p-4 md:p-6">
+      {demo && <p className="mb-3 rounded-md bg-amber-100 p-3 text-sm text-amber-900">Public demo: synthetic sample only, offline mode. Uploads, website review and status changes are disabled.</p>}
       {error && <div role="alert" className="mb-3 rounded-md bg-red-100 p-3 text-sm text-red-900">{error}</div>}
       {needsProject && <Empty>Choose or load a project on the Projects tab first.</Empty>}
-      {tab === 'Projects' && <Projects projects={projects} current={project} onChoose={choose} onError={onError}
+      {tab === 'Projects' && <Projects projects={projects} current={project} demo={demo} onChoose={choose} onError={onError}
         onCreated={async (id) => { await refresh(); choose(id) }} />}
       {tab === 'Website review' && <WebScan onError={onError} />}
       {project && tab === 'Dashboard' && <Dashboard project={project} onOpen={open} onError={onError} />}
       {project && tab === 'Findings' && (finding
-        ? <FindingDetail id={finding} onBack={() => setFinding(null)} onError={onError} />
+        ? <FindingDetail key={finding} id={finding} demo={demo} onOpen={setFinding} onBack={() => setFinding(null)} onError={onError} />
         : <FindingList project={project} onOpen={setFinding} onError={onError} />)}
       {project && <div hidden={tab !== 'Chat'}><Chat key={project} project={project} onOpen={open} onError={onError} /></div>}
       {project && tab === 'Agent trace' && <Trace project={project} onError={onError} />}

@@ -11,7 +11,7 @@ Rules for the coding agent: read SPEC.md, CONTRACTS.md and HANDOFF.md first. Do 
 - [x] 1.7 Upload and inventory API. Test: sample ZIP returns routes and dependencies
 
 ## Part 2: Agents (Wed 30 Dec)
-- [ ] 2.1 llm.py: Gemini plus mock mode (mock tested; try a real key)
+- [x] 2.1 llm.py: Gemini plus mock mode
 - [x] 2.2 Analysis agent: rules first, LLM for explanation and ambiguous cases, OWASP and CWE
 - [x] 2.3 Triage agent: formula, classification, dedup, grouping, owner, timeframe. Test: scoring
 - [x] 2.4 Report/Remediation agent: root cause, fix, checklist, Markdown report

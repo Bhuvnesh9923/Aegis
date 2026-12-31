@@ -99,6 +99,10 @@ def run_scan(url: str) -> list[dict]:
     return items
 
 
+def _one_line(text: str) -> str:
+    return text.replace("\n", " ").replace("<", "&lt;")
+
+
 def report_markdown(scan: dict) -> str:
     items = scan["items"]
     counts = {s: sum(i["severity"] == s for i in items) for s in ("Critical", "High", "Medium", "Low", "Informational")}
@@ -114,7 +118,9 @@ def report_markdown(scan: dict) -> str:
         out += [f"### {n}. {i['title']}", f"- URL: {i['url']}", f"- Time: {i['timestamp']}",
                 f"- Severity: {i['severity']}; confidence {i['confidence']}", "- Observed evidence:",
                 "~~~~", i["observed"].replace("~~~~", "~ ~ ~ ~"), "~~~~",
-                f"- Inference: {i['ai_inference']}", f"- Manual check: {i['manual_verification']}", ""]
+                f"- Inference: {i['ai_inference']}",
+                *([f"- AI commentary (inference, not evidence): {_one_line(i['ai_note'])}"] if i.get("ai_note") else []),
+                f"- Manual check: {i['manual_verification']}", ""]
     out += ["## Limitations", "- Passive checks of one page and robots.txt only. No crawling, login or attack traffic.",
             "- Inference text is template-based interpretation, not observed evidence."]
     return "\n".join(out) + "\n"

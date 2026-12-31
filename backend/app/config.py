@@ -19,5 +19,10 @@ def load_env() -> None:
 load_env()
 
 
+def demo_mode() -> bool:
+    """Public read-only demo: sample data only, no uploads, scans, edits or model calls."""
+    return os.environ.get("DEMO_MODE") == "1"
+
+
 def db_path() -> str:
     return os.environ.get("CYBERSHIELD_DB", str(ROOT / "cybershield.db"))

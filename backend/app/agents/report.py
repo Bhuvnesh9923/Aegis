@@ -66,6 +66,13 @@ def build_markdown(project: dict, findings: list[dict], evidence: dict[str, dict
             "|---|---|---|---|---|---|---|---|"]
     out += [f"| {i} | {f['severity']} | {f['score']} | {_cell(f['title'])} | {_cell(f['file'])}:{f['line']} | "
             f"{f['owner']} | {f['target_timeframe']} | {f['status']} |" for i, f in enumerate(primaries, 1)]
+    groups: dict[str, list[int]] = {}
+    for i, f in enumerate(primaries, 1):
+        groups.setdefault(f["group_id"], []).append(i)
+    related = {k: v for k, v in groups.items() if len(v) > 1}
+    if related:
+        out += ["", "## Related findings (same weakness type)"]
+        out += [f"- {key}: queue numbers {', '.join(map(str, numbers))}" for key, numbers in related.items()]
     out += ["", "## Findings"]
     for i, f in enumerate(primaries, 1):
         out += [f"### {i}. {_cell(f['title'])}",

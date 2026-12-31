@@ -53,7 +53,7 @@ export function FindingList({ project, onOpen, onError }) {
   )
 }
 
-export function FindingDetail({ id, onBack, onError }) {
+export function FindingDetail({ id, demo, onOpen, onBack, onError }) {
   const [f, setF] = useState(null)
   useEffect(() => { api(`/api/findings/${id}`).then(setF).catch(onError) }, [id])
   if (!f) return <Empty>Loading finding…</Empty>
@@ -82,7 +82,7 @@ export function FindingDetail({ id, onBack, onError }) {
           {facts.map(([k, v]) => <div key={k}><dt className="text-slate-500">{k}</dt><dd className="font-medium break-words">{v}</dd></div>)}
         </dl>
         <label className="block text-sm">Status{' '}
-          <select className="input ml-2" value={f.status} onChange={(e) => changeStatus(e.target.value)}>
+          <select className="input ml-2" disabled={demo} value={f.status} onChange={(e) => changeStatus(e.target.value)}>
             {STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
         </label>
@@ -107,6 +107,16 @@ export function FindingDetail({ id, onBack, onError }) {
         {f.verification_checklist.map((c) => <label key={c} className="flex gap-2"><input type="checkbox" />{c}</label>)}
         <p className="text-xs text-slate-500">Checklist ticks are a scratchpad and are not saved.</p>
       </div>
+      {f.related.length > 0 && (
+        <div className="card text-sm">
+          <h3 className="mb-2 text-base font-semibold">Related findings (same weakness type)</h3>
+          {f.related.map((r) => (
+            <button key={r.id} className="flex w-full cursor-pointer items-center gap-2 py-1 text-left hover:underline" onClick={() => onOpen(r.id)}>
+              <Badge severity={r.severity} />{r.title} <span className="text-slate-500">{r.file}:{r.line}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

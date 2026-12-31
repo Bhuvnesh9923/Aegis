@@ -5,6 +5,7 @@ from typing import Type, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from .config import demo_mode
 from .redaction import redact
 
 T = TypeVar("T", bound=BaseModel)
@@ -21,7 +22,7 @@ class LLMError(RuntimeError):
 
 
 def mode() -> str:
-    return "gemini" if os.environ.get("LLM_MODE", "mock").lower() == "gemini" else "mock"
+    return "gemini" if not demo_mode() and os.environ.get("LLM_MODE", "mock").lower() == "gemini" else "mock"
 
 
 def wrap_untrusted(data) -> str:

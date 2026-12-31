@@ -106,6 +106,6 @@ class AgentRun(BaseModel):
     output_summary: str = ""
     confidence: Optional[float] = None
     error: str = ""
-    approval_state: Literal["not_required", "awaiting_human_review"] = "not_required"
+    approval_state: Literal["not_required", "awaiting_human_review", "reviewed"] = "not_required"
     started_at: str = Field(default_factory=now)
     finished_at: Optional[str] = None

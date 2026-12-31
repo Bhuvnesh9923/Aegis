@@ -19,6 +19,12 @@ Default is `LLM_MODE=mock`: fully offline, template explanations, rule-based cha
 For Gemini, set in `.env`: `LLM_MODE=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`. Restart the app.
 The model adds commentary and phrases chat answers. It never sets severity, classification or status.
 
+The free Gemini tier may use prompts to improve Google's products, so send only synthetic data.
+
+## Public demo mode
+Set `DEMO_MODE=1` and `ALLOWED_HOSTS=your-app-domain`. The demo serves the built-in sample only: no uploads,
+website review, status changes or model calls. `Procfile` supports Heroku-style hosting.
+
 ## Website review demo
 Run `run-demo-target.bat`, open the Website review tab, keep `http://127.0.0.1:8081`, confirm authorization.
 

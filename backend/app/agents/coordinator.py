@@ -35,6 +35,16 @@ def ingest(project_id: str, name: str, uploads: list[tuple[str, bytes]]) -> Inve
     return inventory
 
 
+def update_approval(project_id: str) -> None:
+    """Record whether a person has decided on every finding that was flagged for review."""
+    pending = any(f["needs_human_review"] and not f["duplicate_of"] and f["status"] in ("open", "needs_review")
+                  for f in db.find("findings", project_id))
+    for run in db.find("runs", project_id):
+        if run["approval_state"] != "not_required":
+            run["approval_state"] = "awaiting_human_review" if pending else "reviewed"
+            db.save("runs", run["id"], run, project_id)
+
+
 def analyze(project_id: str) -> dict:
     project = db.get("projects", project_id)
     files = db.get("files", project_id)
@@ -75,5 +85,6 @@ def analyze(project_id: str) -> dict:
         db.save("findings", f.id, f.model_dump(), project_id)
     project["analyzed"] = True
     db.save("projects", project_id, project, project_id)
+    update_approval(project_id)
     db.audit("analyze", project_id, f"{len(findings)} findings, llm mode {llm.mode()}")
     return {"findings": len(findings) - duplicates, "duplicates": duplicates, "needs_review": flagged}

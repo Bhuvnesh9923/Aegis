@@ -9,6 +9,7 @@ TOKEN_PATTERNS = [
     ("private_key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)),
     ("aws_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("google_key", re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}")),
+    ("google_key", re.compile(r"\bAQ\.[A-Za-z0-9_\-]{20,}")),
     ("api_key", re.compile(r"\bsk[-_][A-Za-z0-9_\-]{16,}")),
     ("github_token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}")),
     ("jwt", re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}")),

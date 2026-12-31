@@ -11,6 +11,12 @@ Mock mode sends nothing. Gemini mode sends redacted finding titles, reasoning, e
 Whole files are not sent. Use synthetic data only: provider retention and training terms depend on the plan, so read the
 current Gemini API terms before using real code.
 
+A free-tier provider may use prompts to improve its products and have people review them.
+
+## Public demo mode
+A hosted copy must set `DEMO_MODE=1`, which disables uploads, scanning, status changes, API docs and model calls.
+No API key should be configured on the host. There is no rate limiting.
+
 ## Data at rest
 Uploads are not saved as files by the application. Redacted text is stored in `cybershield.db`. Delete that file to erase everything.
 The web framework may briefly spool a large upload to a temporary file.

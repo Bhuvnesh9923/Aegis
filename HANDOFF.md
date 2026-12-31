@@ -2,9 +2,11 @@
 Add an entry after every part or work session.
 
 ## Current state
-29 Dec: all four parts built. Tests pass and the browser flow was run on Linux with Python 3.13 in mock mode.
-Not yet verified: Windows run, real Gemini call, Docker build.
-Next: run on Windows, try Gemini, read the code, record the video, submit.
+30 Dec: built, reviewed against the assignment PDF, pushed to GitHub. On Windows the 27 original tests passed,
+Gemini (gemini-3.5-flash-lite) produced AI notes, and a Gitleaks scan showed only 3 synthetic test values.
+Not verified: Docker build, hosted demo.
+Not implemented (bonus items): SARIF export, diff view, user roles, regression suite.
+Next: redesign (optional), study the code, record video, submit.
 
 ## Entry template
 Date / part:
