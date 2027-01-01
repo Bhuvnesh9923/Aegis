@@ -29,7 +29,7 @@ Rules for the coding agent: read SPEC.md, CONTRACTS.md and HANDOFF.md first. Do 
 
 ## Part 4: Finish (Fri 1 Jan)
 - [x] 4.1 Local web target and passive website review (skip if behind)
-- [ ] 4.2 Docker Compose (files written; run once on a machine with Docker)
+- [x] 4.2 Docker Compose (verified on Windows 31 Dec)
 - [x] 4.3 Full test run, secret-leak check across database, logs, report
 - [x] 4.4 README, architecture diagram, security design note
 - [x] 4.5 Demo script
